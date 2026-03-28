@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Analysis - Multimodal Fake News Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .analysis-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .upload-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .image-preview {
+            max-width: 400px;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin: 20px auto;
+        }
+        .analysis-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-left: 5px solid #43e97b;
+        }
+        .detection-overlay {
+            position: relative;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .bbox {
+            position: absolute;
+            border: 2px solid #ff6b6b;
+            background: rgba(255,107,107,0.2);
+        }
+        .face-badge {
+            background: #ff6b6b;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .object-badge {
+            background: #4ecdc4;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin: 2px;
+        }
+        .risk-meter {
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #e9ecef;
+        }
+        .risk-low { background: #28a745; }
+        .risk-medium { background: linear-gradient(to right, #ffc107, #fd7e14); }
+        .risk-high { background: #dc3545; }
+        .progress-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="analysis-container">
+        <div class="header-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-image"></i> Image Analysis Module</h1>
+                    <p class="lead">Real-time object detection, face analysis, manipulation detection & anomaly scoring</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="/" class="btn btn-outline-success">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <h3>🖼️ Upload Image</h3>
+            <div class="mb-3">
+                <input type="file" id="imageInput" class="form-control" accept="image/*">
+            </div>
+            <button id="analyzeBtn" class="btn btn-success btn-lg" disabled>
+                <i class="fas fa-search"></i> Start Image Analysis
+            </button>
+            <button id="downloadReportBtn" class="btn btn-success btn-lg ms-2" style="display: none;">
+                <i class="fas fa-download"></i> 📥 Download PDF Report
+            </button>
+            <button id="clearBtn" class="btn btn-secondary btn-lg ms-2">
+                Clear Results
+            </button>
+            <img id="imagePreview" class="image-preview" style="display: none;">
+        </div>
+
+        <div class="progress-section" id="progressSection" style="display: none;">
+            <h5>🔄 Live Analysis Progress</h5>
+            <div class="progress mb-2">
+                <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-muted"></div>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <!-- Image Display with Overlays -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-eye"></i> Analyzed Image</h4>
+                <div class="detection-overlay" id="imageWithOverlay">
+                    <!-- Dynamic overlay canvas -->
+                </div>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="analysis-card text-center">
+                        <h3 id="faceCount">0</h3>
+                        <p class="mb-0"><i class="fas fa-user-friends"></i> Faces Detected</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="analysis-card text-center">
+                        <h3 id="objectCount">0</h3>
+                        <p class="mb-0"><i class="fas fa-shapes"></i> Objects</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="analysis-card text-center">
+                        <div class="risk-meter risk-low" id="manipulationMeter" style="width: 100%; height: 30px;">
+                            <div id="manipulationScore">Low</div>
+                        </div>
+                        <p class="mt-2 mb-0">Manipulation Risk</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="analysis-card text-center">
+                        <div class="risk-meter risk-low" id="anomalyMeter" style="width: 100%; height: 30px;">
+                            <div id="anomalyScore">Low</div>
+                        </div>
+                        <p class="mt-2 mb-0">Anomaly Score</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detected Objects -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-list"></i> Detected Objects</h4>
+                <div id="objectsList">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+
+            <!-- Image Stats -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-info-circle"></i> Technical Details</h4>
+                <div id="imageStats" class="row">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        let eventSource = null;
+        let selectedImage = null;
+
+        document.getElementById('imageInput').addEventListener('change', handleImageSelect);
+        document.getElementById('analyzeBtn').addEventListener('click', startAnalysis);
+        document.getElementById('downloadReportBtn').addEventListener('click', downloadReport);
+        document.getElementById('clearBtn').addEventListener('click', clearResults);
+
+        function handleImageSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedImage = e.target.result;
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = selectedImage;
+                    preview.style.display = 'block';
+                    document.getElementById('analyzeBtn').disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function startAnalysis() {
+            if (!selectedImage) {
+                alert('Please select an image first!');
+                return;
+            }
+
+            // Show sections
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'block';
+
+            // Disable button
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+            // SSE connection
+            eventSource = new EventSource('/image/analyze');
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+                    
+                    updateProgress(data);
+                    updateImageAnalysis(data);
+                    
+                    if (data.progress === 100 || data.complete) {
+                        analysisData = {...data};
+                        document.getElementById('downloadReportBtn').style.display = 'inline-block';
+                        eventSource.close();
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-search"></i> Start Image Analysis';
+                    }
+                } catch(e) {
+                    console.error('SSE parse error:', e);
+                }
+            };
+        }
+
+        function updateProgress(data) {
+            if (data.progress !== undefined) {
+                document.getElementById('progressBar').style.width = data.progress + '%';
+                document.getElementById('progressText').textContent = data.step || 'Processing...';
+            }
+        }
+
+        function updateImageAnalysis(data) {
+            // Image stats
+            if (data.image_stats) {
+                const statsHtml = `
+                    <div class="col-md-3">
+                        <strong>Size:</strong> ${(data.image_stats.size_kb || 0).toFixed(1)} KB
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Resolution:</strong> ${data.image_stats.width}×${data.image_stats.height}
+                    </div>
+                `;
+                document.getElementById('imageStats').innerHTML = statsHtml;
+            }
+
+            // Face count
+            if (data.faces !== undefined) {
+                document.getElementById('faceCount').textContent = data.faces;
+            }
+
+            // Objects
+            if (data.objects && data.objects.length > 0) {
+                document.getElementById('objectCount').textContent = data.objects.length;
+                const objectsList = data.objects.slice(0, 10).map(obj => 
+                    `<span class="object-badge">${obj.label} (${(obj.confidence * 100).toFixed(0)}%)</span>`
+                ).join('');
+                document.getElementById('objectsList').innerHTML = `<div>${objectsList}</div>`;
+            }
+
+            // Manipulation score
+            if (data.manipulation_score !== undefined) {
+                const score = data.manipulation_score;
+                const riskLevel = score < 0.02 ? 'low' : score < 0.05 ? 'medium' : 'high';
+                document.getElementById('manipulationMeter').className = `risk-meter risk-${riskLevel}`;
+                document.getElementById('manipulationScore').textContent = (score * 100).toFixed(1) + '%';
+            }
+
+            // Anomaly score
+            if (data.anomaly_score !== undefined) {
+                const score = data.anomaly_score;
+                const riskLevel = score < 0.8 ? 'low' : score < 1.2 ? 'medium' : 'high';
+                document.getElementById('anomalyMeter').className = `risk-meter risk-${riskLevel}`;
+                document.getElementById('anomalyScore').textContent = (score * 100).toFixed(1) + '%';
+            }
+
+            // Draw bounding boxes
+            if (data.objects) {
+                drawBoundingBoxes(data.objects);
+            }
+        }
+
+        function drawBoundingBoxes(objects) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = document.getElementById('imagePreview');
+            
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            
+            // Draw image
+            ctx.drawImage(img, 0, 0);
+            
+            // Draw boxes
+            objects.forEach(obj => {
+                const [x, y, w, h] = obj.bbox;
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, w - x, h - y);
+                
+                ctx.fillStyle = 'rgba(255,107,107,0.8)';
+                ctx.fillRect(x, y - 25, 100, 20);
+                ctx.fillStyle = 'white';
+                ctx.font = '14px Arial';
+                ctx.fillText(obj.label, x + 5, y - 8);
+            });
+            
+            const overlay = document.getElementById('imageWithOverlay');
+            overlay.innerHTML = '';
+            overlay.appendChild(canvas);
+        }
+
+        function showError(msg) {
+            alert('Analysis error: ' + msg);
+            document.getElementById('analyzeBtn').disabled = false;
+            document.getElementById('analyzeBtn').innerHTML = '<i class="fas fa-search"></i> Start Image Analysis';
+        }
+
+        let analysisData = {};
+
+        async function downloadReport() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const element = document.getElementById('resultsSection');
+                
+                // Temporarily ensure background is white for clean capture
+                const originalBg = element.style.backgroundColor;
+                element.style.backgroundColor = '#ffffff';
+                element.style.padding = '20px';
+                
+                const canvas = await html2canvas(element, { 
+                    scale: 2, 
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                element.style.backgroundColor = originalBg;
+                element.style.padding = '';
+
+                const imgData = canvas.toDataURL('image/png');
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                
+                const imgWidth = pageWidth - 20;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(22);
+                doc.setTextColor(41, 128, 185);
+                doc.text("Image Analysis Visual Report", 10, 20);
+                
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10);
+                doc.setTextColor(100, 100, 100);
+                doc.text(`Generated on: ${new Date().toLocaleString()}`, 10, 28);
+                
+                doc.addImage(imgData, 'PNG', 10, 35, imgWidth, imgHeight);
+                
+                doc.save(`Image_Analysis_Graphic_Report_${Date.now()}.pdf`);
+            } catch (err) {
+                alert("Error generating graphic PDF report: " + err);
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('downloadReportBtn').style.display = 'none';
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('analyzeBtn').disabled = true;
+            analysisData = {};
+            if (eventSource) eventSource.close();
+        }
+    </script>
+</body>
+</html>
+

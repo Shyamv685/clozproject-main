@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimodal Analysis Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .dashboard-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            color: inherit;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        }
+        .card-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .card-desc {
+            color: #666;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .status-online {
+            color: #28a745;
+        }
+        .status-offline {
+            color: #dc3545;
+        }
+        .hero-section {
+            text-align: center;
+            margin-bottom: 50px;
+            color: white;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-brain"></i> Multimodal Analysis Hub
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero-section">
+            <h1 class="display-4 mb-4">🔍 Real-Time Multimodal Analysis</h1>
+            <p class="lead">Separate modules for Text, Image & Fusion analysis with live streaming updates</p>
+        </div>
+
+        <div class="row g-4 dashboard-grid">
+            <a href="/text" class="col-md-4 dashboard-card text-primary">
+                <div class="card-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h3 class="card-title">Text Analysis</h3>
+                <p class="card-desc">Sentiment • Keywords • Readability • NER<br>
+                <small><i class="fas fa-bolt status-online"></i> Live Analysis</small></p>
+            </a>
+
+            <a href="/image" class="col-md-4 dashboard-card text-success">
+                <div class="card-icon">
+                    <i class="fas fa-image"></i>
+                </div>
+                <h3 class="card-title">Image Analysis</h3>
+                <p class="card-desc">Objects • Faces • Manipulation Detection • Anomaly Scores<br>
+                <small><i class="fas fa-bolt status-online"></i> Real-time Processing</small></p>
+            </a>
+
+            <a href="/fusion" class="col-md-4 dashboard-card text-warning">
+                <div class="card-icon">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <h3 class="card-title">Multimodal Fusion</h3>
+                <p class="card-desc">Modality Weights • Attention Maps • Feature Importance<br>
+                <small><i class="fas fa-bolt status-online"></i> Live Fusion Visualization</small></p>
+            </a>
+        </div>
+
+        <div class="row mt-5">
+            <div class="col-12 text-center">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    Upload text/images and watch real-time analysis with streaming updates!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analysis - Multimodal Fake News Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .analysis-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .input-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .results-section {
+            min-height: 400px;
+        }
+        .analysis-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-left: 5px solid #4facfe;
+            transition: all 0.3s ease;
+        }
+        .analysis-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        .sentiment-positive { border-left-color: #28a745 !important; }
+        .sentiment-negative { border-left-color: #dc3545 !important; }
+        .sentiment-neutral { border-left-color: #6c757d !important; }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4facfe;
+        }
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        .sentiment-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .sentiment-fill {
+            height: 100%;
+            transition: width 1s ease-out;
+        }
+        .sentiment-positive-fill { background: linear-gradient(90deg, #28a745, #20c997); }
+        .sentiment-negative-fill { background: linear-gradient(90deg, #dc3545, #fd7e14); }
+        .sentiment-neutral-fill { background: linear-gradient(90deg, #6c757d, #adb5bd); }
+        .keyword-tag {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px 2px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+            font-weight: 500;
+            animation: pulse 2s infinite;
+        }
+        .entity-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            margin: 3px;
+            border-radius: 15px;
+            background: #e3f2fd;
+            color: #1976d2;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .progress-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        /* Fake News Prediction Styles */
+        .prediction-card {
+            border-left-color: #dc3545 !important;
+        }
+        .prediction-card.real {
+            border-left-color: #28a745 !important;
+        }
+        .fake-gauge {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(#dc3545 0deg, #dc3545 calc(var(--fake-prob) * 3.6deg), #28a745 calc(var(--fake-prob) * 3.6deg) 360deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            position: relative;
+        }
+        .gauge-inner {
+            background: white;
+            border-radius: 50%;
+            width: 140px;
+            height: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .prediction-badge {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .confidence-badge {
+            background: rgba(255,255,255,0.8);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        .indicator-list {
+            list-style: none;
+            padding: 0;
+        }
+        .indicator-list li {
+            background: #f8f9fa;
+            margin: 5px 0;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .indicator-list li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+
+</head>
+<body>
+    <div class="analysis-container">
+        <div class="header-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-file-alt"></i> Text Analysis Module</h1>
+                    <p class="lead">Real-time semantic analysis with sentiment, keywords, readability & NER</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="/" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-section">
+            <h3>📝 Input Text</h3>
+            <div class="mb-3">
+                <textarea id="textInput" class="form-control" rows="6" placeholder="Paste your news article or text here..."></textarea>
+            </div>
+            <button id="analyzeBtn" class="btn btn-primary btn-lg">
+                <i class="fas fa-search"></i> Start Real-time Analysis
+            </button>
+            <button id="downloadReportBtn" class="btn btn-success btn-lg ms-2" style="display: none;">
+                <i class="fas fa-download"></i> 📥 Download PDF Report
+            </button>
+            <button id="clearBtn" class="btn btn-secondary btn-lg ms-2">
+                Clear Results
+            </button>
+        </div>
+
+        <div class="progress-section" id="progressSection" style="display: none;">
+            <h5>🔄 Live Progress</h5>
+            <div class="progress mb-2">
+                <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-muted"></div>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <!-- Statistics -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-chart-bar"></i> 📊 Text Statistics</h4>
+                <div class="stat-grid" id="statsGrid">
+                    <!-- Dynamic stats -->
+                </div>
+            </div>
+
+            <!-- Sentiment -->
+            <div class="analysis-card sentiment-neutral">
+                <h4><i class="fas fa-face-smile"></i> 😊 Sentiment Analysis</h4>
+                <div id="sentimentContent">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+
+            <!-- Keywords -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-tags"></i> 🔑 Top Keywords</h4>
+                <div id="keywordsContent">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+
+            <!-- Readability -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-book-reader"></i> 📖 Readability Score</h4>
+                <div id="readabilityContent">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+
+            <!-- Entities -->
+            <div class="analysis-card">
+                <h4><i class="fas fa-user-tag"></i> 🏷️ Named Entities</h4>
+                <div id="entitiesContent">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+
+            <!-- Fake News Detection -->
+            <div class="analysis-card prediction-card" id="predictionCard">
+                <h4><i class="fas fa-shield-alt"></i> 🚨 Fake News Detection</h4>
+                <div id="predictionContent">
+                    <p class="text-muted">Waiting for analysis...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        let eventSource = null;
+
+        document.getElementById('analyzeBtn').addEventListener('click', startAnalysis);
+        document.getElementById('clearBtn').addEventListener('click', clearResults);
+        document.getElementById('downloadReportBtn').addEventListener('click', downloadReport);
+
+        function startAnalysis() {
+            const text = document.getElementById('textInput').value.trim();
+            if (!text) {
+                alert('Please enter some text to analyze!');
+                return;
+            }
+
+            // Show progress and results sections
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'block';
+            
+            // Disable button
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('analyzeBtn').innerHTML = '<span class="loading-spinner"></span> Analyzing...';
+
+            // Connect to SSE stream
+            eventSource = new EventSource('/text/analyze');
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+                    
+                    updateProgress(data);
+                    updateResults(data);
+                    
+                    if (data.complete || data.progress === 100) {
+                        // Store complete analysis data for report
+                        analysisData = {...data};
+                        analysisData.input_text = document.getElementById('textInput').value;
+                        
+                        // Show download button
+                        document.getElementById('downloadReportBtn').style.display = 'inline-block';
+                        
+                        eventSource.close();
+                        document.getElementById('analyzeBtn').disabled = false;
+                        document.getElementById('analyzeBtn').innerHTML = '<i class="fas fa-search"></i> Start Real-time Analysis';
+                    }
+                } catch(e) {
+                    console.error('Parse error:', e);
+                }
+            };
+
+            eventSource.onerror = function() {
+                showError('Connection lost. Please check if server is running.');
+                eventSource.close();
+            };
+        }
+
+        function updateProgress(data) {
+            if (data.progress !== undefined) {
+                document.getElementById('progressBar').style.width = data.progress + '%';
+                document.getElementById('progressBar').setAttribute('aria-valuenow', data.progress);
+                document.getElementById('progressBar').textContent = data.progress + '%';
+                
+                const step = data.step || 'Processing';
+                document.getElementById('progressText').textContent = `Step: ${step}`;
+            }
+        }
+
+        function updateResults(data) {
+            // Statistics
+            if (data.statistics) {
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${data.statistics.word_count || 0}</div>
+                        <div class="stat-label">Words</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${data.statistics.sentence_count || 0}</div>
+                        <div class="stat-label">Sentences</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${data.statistics.char_count ? (data.statistics.char_count / 1000).toFixed(1) + 'k' : 0}</div>
+                        <div class="stat-label">Characters</div>
+                    </div>
+                `;
+            }
+
+            // Sentiment
+            if (data.sentiment) {
+                const sentimentCard = document.querySelector('.analysis-card');
+                sentimentCard.className = `analysis-card sentiment-${data.sentiment.label}`;
+                
+                const sentimentHtml = `
+                    <h5>${data.sentiment.label.toUpperCase()} (${(data.sentiment.confidence * 100).toFixed(1)}% confidence)</h5>
+                    <div class="sentiment-bar">
+                        <div class="sentiment-fill sentiment-positive-fill" style="width: ${data.sentiment.positive * 100}%"></div>
+                    </div>
+                    <small>Positive: ${(data.sentiment.positive * 100).toFixed(1)}%</small><br>
+                    <div class="sentiment-bar">
+                        <div class="sentiment-fill sentiment-negative-fill" style="width: ${data.sentiment.negative * 100}%"></div>
+                    </div>
+                    <small>Negative: ${(data.sentiment.negative * 100).toFixed(1)}%</small><br>
+                    <div class="sentiment-bar">
+                        <div class="sentiment-fill sentiment-neutral-fill" style="width: ${data.sentiment.neutral * 100}%"></div>
+                    </div>
+                    <small>Neutral: ${(data.sentiment.neutral * 100).toFixed(1)}%</small>
+                `;
+                document.getElementById('sentimentContent').innerHTML = sentimentHtml;
+            }
+
+            // Keywords
+            if (data.keywords && data.keywords.length > 0) {
+                const keywordsHtml = data.keywords.slice(0, 10).map(kw => 
+                    `<span class="keyword-tag">${kw.word} <small>${(kw.score * 100).toFixed(0)}%</small></span>`
+                ).join('');
+                document.getElementById('keywordsContent').innerHTML = `<div>${keywordsHtml}</div>`;
+            }
+
+            // Readability
+            if (data.readability) {
+                const levelClass = data.readability.level.toLowerCase().replace(' ', '-');
+                document.getElementById('readabilityContent').innerHTML = `
+                    <h5>${data.readability.flesch_score.toFixed(1)} (Flesch Score)</h5>
+                    <span class="badge bg-${levelClass === 'easy' ? 'success' : levelClass === 'medium' ? 'warning' : 'danger'} fs-5">
+                        ${data.readability.level}
+                    </span>
+                `;
+            }
+
+            // Entities
+            if (data.entities && data.entities.length > 0) {
+                const entitiesHtml = data.entities.map(e => 
+                    `<span class="entity-tag">${e.text} <small class="entity-type">${e.type}</small></span>`
+                ).join('');
+                document.getElementById('entitiesContent').innerHTML = `<div>${entitiesHtml}</div>`;
+            }
+
+            // Fake News Detection
+            if (data.fake_detection) {
+                const pred = data.fake_detection;
+                const predictionCard = document.getElementById('predictionCard');
+                predictionCard.classList.toggle('real', pred.prediction === 'Real');
+                predictionCard.classList.toggle('prediction-card', pred.prediction === 'Fake');
+                
+                const fakeProb = pred.fake_probability * 100;
+                document.documentElement.style.setProperty('--fake-prob', fakeProb);
+                
+                const indicatorsHtml = pred.indicators.map(ind => `<li>${ind}</li>`).join('');
+                const predictionHtml = `
+                    <div class="fake-gauge" style="--fake-prob: ${fakeProb}">
+                        <div class="gauge-inner">
+                            <div class="prediction-badge ${pred.prediction.toLowerCase()}">${pred.prediction}</div>
+                            <div class="confidence-badge">${(pred.confidence * 100).toFixed(1)}% Confidence</div>
+                            <div>Fake: ${fakeProb.toFixed(1)}%</div>
+                        </div>
+                    </div>
+                    <ul class="indicator-list">${indicatorsHtml}</ul>
+                `;
+                document.getElementById('predictionContent').innerHTML = predictionHtml;
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('analyzeBtn').disabled = false;
+            document.getElementById('analyzeBtn').innerHTML = '<i class="fas fa-search"></i> Start Real-time Analysis';
+            alert('Analysis error: ' + msg);
+        }
+
+        let analysisData = {};
+
+        async function downloadReport() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const element = document.getElementById('resultsSection');
+                
+                // Temporarily ensure background is white for clean capture
+                const originalBg = element.style.backgroundColor;
+                element.style.backgroundColor = '#ffffff';
+                element.style.padding = '20px';
+                
+                const canvas = await html2canvas(element, { 
+                    scale: 2, 
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                element.style.backgroundColor = originalBg;
+                element.style.padding = '';
+
+                const imgData = canvas.toDataURL('image/png');
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                
+                const imgWidth = pageWidth - 20;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(22);
+                doc.setTextColor(41, 128, 185);
+                doc.text("Text Analysis Visual Report", 10, 20);
+                
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10);
+                doc.setTextColor(100, 100, 100);
+                doc.text(`Generated on: ${new Date().toLocaleString()}`, 10, 28);
+                
+                // Check if image goes beyond page border
+                if (40 + imgHeight > pageHeight - 10) {
+                    // Split across pages could be handled here; for now, let's scale it to fit or add a page.
+                    // simpler is just to draw it.
+                }
+                
+                doc.addImage(imgData, 'PNG', 10, 35, imgWidth, imgHeight);
+                
+                doc.save(`Text_Analysis_Graphic_Report_${Date.now()}.pdf`);
+            } catch (err) {
+                alert("Error generating graphic PDF report: " + err);
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('downloadReportBtn').style.display = 'none';
+            document.getElementById('textInput').value = '';
+            analysisData = {};
+            if (eventSource) eventSource.close();
+        }
+    </script>
+</body>
+</html>
+
